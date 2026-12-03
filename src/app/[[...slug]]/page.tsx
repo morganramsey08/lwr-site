@@ -36,6 +36,7 @@ try {
 
   return (
     <main>
+      {/* Announcement banner — commented out until needed again
       <section className="announcementBanner">
         <div className="container">
           <p className="bannerContent" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
@@ -46,6 +47,7 @@ try {
           </p>
         </div>
       </section>
+      */}
       <Hero 
         title={acf.heroTitle || page?.title}
         subtitle={acf.heroSubTitle}
