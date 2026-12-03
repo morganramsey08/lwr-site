@@ -35,6 +35,29 @@
     }
   }
 
+  /* Rest of the story: full width, two columns, below the intro + image */
+  .introStory {
+    margin-top: 80px;
+    padding-top: 60px;
+    border-top: 1px solid rgba($clay, 0.5);
+    column-count: 2;
+    column-gap: 80px;
+    column-rule: 1px solid rgba($white, 0.12);
+
+    p {
+      font-size: 1.25rem;
+      line-height: 1.8;
+      margin: 0 0 2rem;
+      color: rgba($white, 0.9);
+    }
+
+    @media (max-width: 992px) {
+      column-count: 1;
+      margin-top: 60px;
+      padding-top: 40px;
+    }
+  }
+
   .introImageSide {
     .imageContainer {
       position: relative;
