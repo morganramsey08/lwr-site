@@ -3,6 +3,7 @@ import React from 'react';
 import { Clock, Users, Leaf, Heart, Flower2 } from 'lucide-react';
 import styles from './EventCard.module.scss';
 import Link from 'next/link';
+import { getRepeatLabel } from '@/utils/recurrence';
 
 export default function EventCard({ event }: { event: any }) {
   const { title, eventDetails } = event;
@@ -33,11 +34,8 @@ export default function EventCard({ event }: { event: any }) {
     });
   };
 
-  // Safely check if the event is repeating
-  const rawRepeat = Array.isArray(eventDetails?.repeatType) 
-    ? eventDetails.repeatType[0] 
-    : eventDetails?.repeatType;
-  const isRepeating = rawRepeat && rawRepeat.toLowerCase() !== "none";
+  // "Weekly", "Monthly · 2nd Sat", or null for one-off events
+  const repeatLabel = getRepeatLabel(eventDetails);
 
   return (
     <Link href={`/offerings/${event.slug}`} className={styles.cardLink}>
@@ -50,12 +48,12 @@ export default function EventCard({ event }: { event: any }) {
           <div className={styles.cardHeader}>
             <div className={styles.titleWrapper}>
               <h4>{title}</h4>
-              {isRepeating && (
-                <span className={styles.repeatBadge}>Weekly</span>
+              {repeatLabel && (
+                <span className={styles.repeatBadge}>{repeatLabel}</span>
               )}
             </div>
             <span className={styles.date}>
-              {formatDisplayDate(eventDetails?.eventDate)}
+              {formatDisplayDate(event.displayDate || eventDetails?.eventDate)}
             </span>
           </div>
 

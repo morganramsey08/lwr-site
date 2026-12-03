@@ -7,6 +7,7 @@ import interactionPlugin from "@fullcalendar/interaction";
 import { EventInput } from "@fullcalendar/core";
 
 import styles from "./EventCalendar.module.scss";
+import { getRepeatType, getOccurrences } from "@/utils/recurrence";
 
 interface CalendarEvent {
   id: string;
@@ -69,7 +70,12 @@ const formattedEvents = useMemo(() => {
       return `${hours.padStart(2, '0')}:${minutes}:00`;
     };
 
-    return (events || []).map((event) => {
+    // Show monthly repeats up to 2 years ahead (or until "Repeat Until", if sooner)
+    const horizon = new Date();
+    horizon.setUTCFullYear(horizon.getUTCFullYear() + 2);
+    const horizonStr = horizon.toISOString().split('T')[0];
+
+    return (events || []).flatMap((event) => {
       const details = event.eventDetails;
       const startDateStr = details.eventDate.split('T')[0];
       const startDateTime = details.startTime ? `${startDateStr}T${formatTime(details.startTime)}` : startDateStr;
@@ -83,14 +89,9 @@ const formattedEvents = useMemo(() => {
         start: startDateTime,
       };
 
-      // 1. Safely extract the string whether it's an array ["none"] or a string "none"
-      const rawRepeat = Array.isArray(details.repeatType) ? details.repeatType[0] : details.repeatType;
-      
-      // 2. Safely check if it's repeating, ignoring case
-      const isRepeating = rawRepeat && rawRepeat.toLowerCase() !== "none";
+      const repeatType = getRepeatType(details);
 
-      // 3. Only add recurrence properties if it's explicitly set to repeat
-      if (isRepeating) {
+      if (repeatType === "weekly") {
         // Calculate the specific day index (0 = Sunday, 1 = Monday, etc.)
         const eventDayIndex = new Date(startDateStr).getUTCDay();
         
@@ -100,7 +101,17 @@ const formattedEvents = useMemo(() => {
         eventObj.daysOfWeek = [eventDayIndex]; // Forces it to only repeat on the start day
       }
 
-      return eventObj;
+      if (repeatType === "monthly") {
+        // FullCalendar can't do "2nd Saturday" on its own, so add each date individually
+        return getOccurrences(details, horizonStr).map((date) => ({
+          ...eventObj,
+          id: `${event.id}-${date}`,
+          groupId: event.id,
+          start: details.startTime ? `${date}T${formatTime(details.startTime)}` : date,
+        }));
+      }
+
+      return [eventObj];
     });
   }, [events]);
 

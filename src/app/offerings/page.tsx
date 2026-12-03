@@ -8,6 +8,7 @@ import Newsletter from "@/components/Newsletter/Newsletter";
 import styles from "./Events.module.scss";
 import CommunityCTA from "@/components/CommunityCTA/CommunityCTA";
 import Link from "next/link";
+import { getNextOccurrence } from "@/utils/recurrence";
 import { Sparkles, ArrowRight } from "lucide-react";
 
 export const revalidate = 0;
@@ -46,34 +47,13 @@ export default async function EventsPage() {
   
   const fourWeeksFromNow = new Date(today.getTime() + 28 * 24 * 60 * 60 * 1000);
 
+  const todayStr = new Date().toISOString().split('T')[0];
+
   const processedEvents = rawEvents.reduce((acc: any[], event: any) => {
-    const details = event.eventDetails;
-    const startDate = parseWPDate(details.eventDate);
-    
-    const rawRepeat = Array.isArray(details.repeatType) ? details.repeatType[0] : details.repeatType;
-    const isRepeating = rawRepeat && rawRepeat.toLowerCase() !== "none";
-
-    if (!isRepeating) {
-      // For single events, check if they fall in our 4-week window
-      if (startDate >= today && startDate <= fourWeeksFromNow) {
-        acc.push({ ...event, displayDate: details.eventDate });
-      }
-    } else {
-      // For repeating events, find the NEXT valid occurrence
-      const endDate = details.repeatUntil ? parseWPDate(details.repeatUntil) : new Date('2099-01-01');
-      
-      if (endDate >= today) {
-        let nextDate = new Date(startDate);
-        
-        while (nextDate < today && nextDate <= endDate) {
-          nextDate.setDate(nextDate.getDate() + 7);
-        }
-
-        if (nextDate >= today && nextDate <= fourWeeksFromNow && nextDate <= endDate) {
-          const displayDateStr = nextDate.toISOString().split('T')[0];
-          acc.push({ ...event, displayDate: displayDateStr });
-        }
-      }
+    // Next date this event happens (handles one-off, weekly and monthly events)
+    const nextDateStr = getNextOccurrence(event.eventDetails, todayStr);
+    if (nextDateStr && parseWPDate(nextDateStr) <= fourWeeksFromNow) {
+      acc.push({ ...event, displayDate: nextDateStr });
     }
     return acc;
   }, []);
